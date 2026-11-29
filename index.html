@@ -1,0 +1,648 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>FlavorBase</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: sticky header, hash-routed views (home, recipes, recipe detail), 280px filter sidebar that becomes a bottom sheet on small screens. */
+:root{
+  --bg:#FAFAFA; --card:#F5F5F5; --border:#E5E5E5; --disabled:#D4D4D4;
+  --text:#262626; --head:#171717; --body:#525252; --sec:#737373;
+  --accent:#D47436; --accent-h:#C05E28; --accent-a:#A34A22; --on-accent:#FFFFFF;
+  --a50:#FDF8F5; --a100:#FBECE0; --a200:#F5D4B8; --a-text:#A34A22;
+  --field:#F5F5F5; --ring:#D47436; --scrim:rgba(23,23,23,.45);
+  --ok:#166534; --warn:#854D0E; --bad:#991B1B;
+  --sh-md:0 4px 6px -1px rgba(23,23,23,.1); --sh-lg:0 10px 15px -3px rgba(23,23,23,.12);
+  --font:'Inter',system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#171717; --card:#262626; --border:#404040; --disabled:#525252;
+  --text:#FAFAFA; --head:#F5F5F5; --body:#D4D4D4; --sec:#A3A3A3;
+  --a50:#221A15; --a100:#35271D; --a200:#5A3A24; --a-text:#EBB888;
+  --field:#262626; --scrim:rgba(0,0,0,.6);
+  --ok:#4ADE80; --warn:#FBBF24; --bad:#F87171; --sh-md:0 4px 6px -1px rgba(0,0,0,.5); --sh-lg:0 10px 15px -3px rgba(0,0,0,.5);
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#171717; --card:#262626; --border:#404040; --disabled:#525252;
+  --text:#FAFAFA; --head:#F5F5F5; --body:#D4D4D4; --sec:#A3A3A3;
+  --a50:#221A15; --a100:#35271D; --a200:#5A3A24; --a-text:#EBB888;
+  --field:#262626; --scrim:rgba(0,0,0,.6);
+  --ok:#4ADE80; --warn:#FBBF24; --bad:#F87171; --sh-md:0 4px 6px -1px rgba(0,0,0,.5); --sh-lg:0 10px 15px -3px rgba(0,0,0,.5);
+  color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--body);font:16px/1.5 var(--font);-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--bg)}
+h1,h2,h3,h4,h5{color:var(--head);margin:0;text-wrap:balance}
+h1{font-size:48px;line-height:1.1;font-weight:700;letter-spacing:-.02em}
+h2{font-size:36px;line-height:1.2;font-weight:600;letter-spacing:-.01em}
+h3{font-size:28px;line-height:1.3;font-weight:600}
+h4{font-size:22px;line-height:1.3;font-weight:600}
+h5{font-size:18px;line-height:1.4;font-weight:500}
+p{margin:0}
+a{color:inherit}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ring);outline-offset:2px;border-radius:4px}
+.wrap{max-width:1280px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+svg.i{flex:none;display:block}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:8px;padding:12px 24px;font-size:14px;font-weight:600;cursor:pointer;text-decoration:none;transition:background .15s,border-color .15s,color .15s;line-height:1.2;min-height:44px}
+.btn-p{background:var(--accent);color:var(--on-accent)}
+.btn-p:hover{background:var(--accent-h)}
+.btn-p:active{background:var(--accent-a)}
+.btn-s{background:var(--card);color:var(--text);border-color:var(--border)}
+.btn-s:hover{border-color:var(--sec)}
+.btn-g{background:transparent;color:var(--body);padding:12px 8px}
+.btn-g:hover{text-decoration:underline;color:var(--text)}
+.btn-ico{width:44px;height:44px;padding:0;border-radius:9999px;background:var(--card);border:1px solid var(--border);color:var(--text)}
+.btn-ico:hover{border-color:var(--sec)}
+.btn[aria-pressed="true"]{background:var(--a100);border-color:var(--accent);color:var(--a-text)}
+
+/* header */
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:50;background:var(--bg);border-bottom:1px solid var(--border)}
+.top .wrap{display:flex;align-items:center;gap:24px;min-height:72px;flex-wrap:wrap;padding-block:12px}
+.logo{display:flex;align-items:center;gap:10px;background:none;border:0;cursor:pointer;padding:0;font-size:20px;font-weight:700;color:var(--head);letter-spacing:-.02em}
+.logo-mark{width:32px;height:32px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center}
+nav.main{display:flex;gap:4px}
+nav.main a{padding:8px 12px;border-radius:8px;font-size:14px;font-weight:500;color:var(--body);text-decoration:none}
+nav.main a:hover,nav.main a[aria-current="page"]{background:var(--card);color:var(--text)}
+.hsearch{margin-left:auto;position:relative;flex:1 1 220px;max-width:340px}
+.hsearch input{width:100%}
+
+/* inputs */
+.field{width:100%;background:var(--field);border:1px solid var(--border);border-radius:8px;padding:11px 14px;font-size:16px;min-height:44px;color:var(--text)}
+.field::placeholder{color:var(--sec)}
+.field:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}
+.sfield{position:relative}
+.sfield svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);color:var(--sec);pointer-events:none}
+.sfield .field{padding-left:42px}
+select.field{width:auto;padding-right:36px;appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%23737373' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center;cursor:pointer}
+
+/* hero */
+.hero{background:var(--a50);border-bottom:1px solid var(--border)}
+.hero .wrap{padding-block:88px 80px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:20px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.1em;text-transform:uppercase;color:var(--a-text)}
+.hero p.lead{font-size:18px;line-height:1.6;max-width:560px;color:var(--body)}
+.herosearch{display:flex;gap:8px;width:100%;max-width:660px;margin-top:8px}
+.herosearch .sfield{flex:1}
+.herosearch .field{min-height:56px;border-radius:12px;font-size:17px;background:var(--bg)}
+.herosearch .btn{min-height:56px;border-radius:12px;padding-inline:28px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.chip{background:var(--bg);border:1px solid var(--border);border-radius:9999px;padding:6px 14px;font-size:14px;color:var(--body);cursor:pointer;min-height:36px}
+.chip:hover{border-color:var(--accent);color:var(--text)}
+
+section.blk{padding-block:72px}
+.sechead{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:32px;flex-wrap:wrap}
+.sechead p{color:var(--sec);margin-top:8px}
+
+/* grid + cards */
+.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;overflow:hidden;display:flex;flex-direction:column;min-width:0;transition:box-shadow .2s,transform .2s;position:relative}
+.card:hover{box-shadow:var(--sh-lg);transform:translateY(-2px)}
+.art{aspect-ratio:4/3;display:grid;place-items:center;color:var(--accent);position:relative}
+.art.t0{background:var(--a100)}.art.t1{background:var(--a200)}.art.t2{background:var(--border)}
+.art .lab{position:absolute;left:12px;bottom:10px;font-size:12px;font-weight:500;color:var(--a-text);opacity:.9}
+.art.t2 .lab{color:var(--body)}
+.cbody{padding:16px 16px 20px;display:flex;flex-direction:column;gap:12px;flex:1}
+.crow{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.badge{background:var(--a100);color:var(--a-text);font-size:12px;font-weight:500;padding:4px 10px;border-radius:9999px;white-space:nowrap}
+.diff{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--body)}
+.dot{width:8px;height:8px;border-radius:9999px;background:var(--ok)}
+.dot.Medium{background:var(--warn)}.dot.Hard{background:var(--bad)}
+.card h3{font-size:22px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card h3 a{text-decoration:none;color:inherit}
+.card h3 a::after{content:"";position:absolute;inset:0}
+.cdesc{font-size:14px;color:var(--body);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.cmeta{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:14px;color:var(--body)}
+.cmeta span{display:inline-flex;align-items:center;gap:6px}
+.tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto}
+.dtag{color:#fff;font-size:12px;font-weight:500;padding:3px 10px;border-radius:9999px}
+mark{background:var(--a200);color:var(--head);border-radius:3px;padding:0 2px}
+
+/* categories */
+.cats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px}
+.cat{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:8px}
+.cat h4{font-size:18px;display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.cat h4 .ic{width:36px;height:36px;border-radius:9999px;background:var(--a100);color:var(--a-text);display:grid;place-items:center}
+.cat button{display:flex;justify-content:space-between;align-items:center;gap:8px;background:none;border:0;border-radius:8px;padding:10px 8px;margin-inline:-8px;cursor:pointer;color:var(--text);font-size:15px;min-height:44px;text-align:left}
+.cat button:hover{background:var(--a50)}
+.cat button span{color:var(--sec);font-size:14px;font-variant-numeric:tabular-nums}
+
+.news{background:var(--a100)}
+.news .wrap{padding-block:56px;display:flex;justify-content:space-between;align-items:center;gap:32px;flex-wrap:wrap}
+.news form{display:flex;gap:8px;flex:1 1 360px;max-width:520px;flex-wrap:wrap}
+.news form .field{flex:1 1 220px;background:var(--bg)}
+.news .msg{flex-basis:100%;font-size:14px;color:var(--a-text);min-height:20px}
+
+footer.foot{background:#262626;color:#D4D4D4;margin-top:0}
+footer.foot .wrap{padding-block:56px 32px;display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:40px}
+footer.foot .logo{color:#FAFAFA;margin-bottom:12px}
+footer.foot h5{color:#FAFAFA;font-size:14px;margin-bottom:12px}
+footer.foot a,footer.foot button.fl{display:block;color:#D4D4D4;text-decoration:none;font-size:14px;padding:5px 0;background:none;border:0;cursor:pointer;text-align:left}
+footer.foot a:hover,footer.foot button.fl:hover{color:#fff;text-decoration:underline}
+footer.foot p{font-size:14px;color:#A3A3A3;max-width:280px}
+.copy{grid-column:1/-1;border-top:1px solid #404040;padding-top:24px;font-size:13px;color:#A3A3A3}
+
+/* list view */
+.crumb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:14px;color:var(--sec);padding-top:32px}
+.crumb a{color:var(--sec);text-decoration:none}.crumb a:hover{color:var(--text);text-decoration:underline}
+.crumb b{font-weight:500;color:var(--text)}
+.listhead{display:flex;justify-content:space-between;align-items:end;gap:16px;padding-block:16px 28px;flex-wrap:wrap}
+.listhead h1{font-size:40px}
+.listhead .cnt{color:var(--sec);margin-top:6px}
+.tools{display:flex;gap:8px;align-items:center}
+.fbtn{display:none}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:40px;align-items:start;padding-bottom:80px}
+.side{position:sticky;top:calc(88px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:0;max-height:calc(100vh - 110px);overflow:auto;padding-right:4px}
+.sidehead{display:flex;justify-content:space-between;align-items:center;padding-bottom:8px}
+.sidehead h2{font-size:18px;font-weight:600}
+.sheetclose{display:none}
+details.fg{border-top:1px solid var(--border);padding-block:4px}
+details.fg summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:12px 0;font-weight:600;color:var(--head);font-size:15px;min-height:44px}
+details.fg summary::-webkit-details-marker{display:none}
+details.fg summary svg{transition:transform .15s;color:var(--sec)}
+details.fg[open] summary svg{transform:rotate(180deg)}
+.opt{display:flex;align-items:center;gap:10px;padding:8px;margin-inline:-8px;border-radius:8px;cursor:pointer;font-size:15px;color:var(--text);min-height:40px}
+.opt:hover{background:var(--a50)}
+.opt input{width:20px;height:20px;accent-color:var(--accent);margin:0;flex:none;cursor:pointer}
+.opt .n{margin-left:auto;color:var(--sec);font-size:14px;font-variant-numeric:tabular-nums}
+.opt .dtag{font-size:11px;padding:2px 8px}
+.range{padding:4px 0 16px}
+.range input{width:100%;accent-color:var(--accent);margin:8px 0 4px}
+.range .rv{display:flex;justify-content:space-between;font-size:14px;color:var(--sec)}
+.range .rv b{color:var(--text);font-weight:600}
+.active{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.active button{display:inline-flex;align-items:center;gap:6px;background:var(--a100);color:var(--a-text);border:0;border-radius:9999px;padding:6px 10px 6px 14px;font-size:13px;font-weight:500;cursor:pointer;min-height:32px}
+.active button:hover{background:var(--a200)}
+.more{display:flex;flex-direction:column;align-items:center;gap:12px;margin-top:40px;color:var(--sec);font-size:14px}
+.empty{background:var(--card);border:1px dashed var(--disabled);border-radius:16px;padding:56px 24px;text-align:center;display:flex;flex-direction:column;gap:12px;align-items:center}
+.empty p{max-width:420px}
+.scrim{display:none}
+
+/* detail */
+.art svg{width:100%;height:100%;display:block}
+.dtop{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:48px;align-items:center;padding-bottom:8px}
+.dhero{aspect-ratio:4/3;width:100%;display:grid;place-items:center;border-radius:16px;position:relative;overflow:hidden}
+.dgrid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.6fr);gap:56px;padding-block:40px 80px;align-items:start}
+.dhead{display:flex;flex-direction:column;gap:16px;padding-block:24px 8px}
+.metarow{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;color:var(--body);font-size:15px}
+.metarow i{color:var(--disabled);font-style:normal}
+.dtools{display:flex;gap:8px;flex-wrap:wrap}
+.times{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-block:24px}
+.time{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px 8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:13px;color:var(--sec)}
+.time svg{color:var(--accent);margin-bottom:4px}
+.time b{font-size:18px;color:var(--head);font-weight:600}
+.ingr{position:sticky;top:calc(96px + env(safe-area-inset-top,0px));background:var(--card);border:1px solid var(--border);border-radius:16px;padding:24px}
+.ingr h4{margin-bottom:12px}
+.ingr label{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--border);cursor:pointer;font-size:15px;color:var(--text)}
+.ingr label:first-of-type{border-top:0}
+.ingr input{width:20px;height:20px;accent-color:var(--accent);margin:2px 0 0;flex:none}
+.ingr input:checked+span{text-decoration:line-through;color:var(--sec)}
+ol.steps{list-style:none;padding:0;margin:20px 0 0;display:flex;flex-direction:column;gap:24px;counter-reset:s}
+ol.steps li{display:grid;grid-template-columns:36px minmax(0,1fr);gap:16px;counter-increment:s;font-size:17px;line-height:1.6;color:var(--text)}
+ol.steps li::before{content:counter(s);width:36px;height:36px;border-radius:9999px;background:var(--a100);color:var(--a-text);font-weight:600;font-size:15px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.tip{background:var(--a50);border:1px solid var(--a200);border-radius:12px;padding:20px 24px;margin-top:40px}
+.tip h5{margin-bottom:6px}
+.jump{display:none}
+.related{padding-block:0 80px}
+.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#262626;color:#fff;padding:10px 18px;border-radius:9999px;font-size:14px;z-index:90;box-shadow:var(--sh-lg)}
+
+@media (max-width:1023px){
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .cats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .dgrid{grid-template-columns:1fr;gap:32px}
+  .dtop{grid-template-columns:1fr;gap:16px}
+  .dtop .dhero{order:-1}
+  .ingr{position:static}
+  footer.foot .wrap{grid-template-columns:1fr 1fr 1fr}
+  footer.foot .wrap>div:first-child{grid-column:1/-1}
+}
+@media (max-width:899px){
+  .layout{grid-template-columns:1fr}
+  .fbtn{display:inline-flex}
+  .side{position:fixed;left:0;right:0;bottom:0;top:auto;max-height:82vh;z-index:80;background:var(--bg);border-radius:20px 20px 0 0;padding:16px max(20px,env(safe-area-inset-left,0px)) calc(24px + env(safe-area-inset-bottom,0px));box-shadow:0 -12px 32px rgba(0,0,0,.25);transform:translateY(105%);visibility:hidden;transition:transform .25s,visibility .25s}
+  .side.open{transform:none;visibility:visible}
+  .sheetclose{display:inline-flex}
+  .scrim.open{display:block;position:fixed;inset:0;background:var(--scrim);z-index:70}
+}
+@media (max-width:640px){
+  h1{font-size:36px}h2{font-size:28px}h3{font-size:22px}h4{font-size:18px}
+  .hero .wrap{padding-block:56px 48px}
+  .herosearch{flex-direction:column}
+  section.blk{padding-block:48px}
+  .grid,.cats{grid-template-columns:1fr}
+  .listhead h1{font-size:28px}
+  .nav-hide{display:none}
+  .top .wrap{gap:12px}
+  .hsearch{order:3;flex-basis:100%;max-width:none;margin-left:0}
+  .times{gap:8px}
+  .jump{display:inline-flex;position:fixed;left:max(16px,env(safe-area-inset-left,0px));right:max(16px,env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:40;box-shadow:var(--sh-lg)}
+  footer.foot .wrap{grid-template-columns:1fr 1fr;gap:28px}
+  .news .wrap{padding-block:40px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;scroll-behavior:auto!important}}
+</style>
+
+<header class="top">
+  <div class="wrap">
+    <button class="logo" data-go="home" aria-label="FlavorBase home"><span class="logo-mark" id="lm"></span>FlavorBase</button>
+    <nav class="main nav-hide" aria-label="Main">
+      <a href="#recipes" id="nv-recipes">Recipes</a>
+      <a href="#saved" id="nv-saved">Saved <span id="savedn"></span></a>
+    </nav>
+    <form class="hsearch" id="hform" role="search">
+      <div class="sfield"><span id="hs-ic"></span><label class="sr" for="hq">Search recipes</label><input class="field" id="hq" type="search" placeholder="Search recipes" autocomplete="off"></div>
+    </form>
+  </div>
+</header>
+
+<main id="app"></main>
+
+<footer class="foot">
+  <div class="wrap">
+    <div>
+      <button class="logo" data-go="home"><span class="logo-mark" id="lm2"></span>FlavorBase</button>
+      <p>Recipes. Real Simple. Clear steps, real ingredients, nothing you cannot find at a normal grocery store.</p>
+    </div>
+    <div><h5>Explore</h5><a href="#recipes">All recipes</a><a href="#saved">Saved recipes</a><button class="fl" data-cat="m|Dinner">Dinner</button><button class="fl" data-cat="m|Breakfast">Breakfast</button></div>
+    <div><h5>Cuisines</h5><button class="fl" data-cat="c|Italian">Italian</button><button class="fl" data-cat="c|Mexican">Mexican</button><button class="fl" data-cat="c|Thai">Thai</button><button class="fl" data-cat="c|Indian">Indian</button></div>
+    <div><h5>Dietary</h5><button class="fl" data-cat="d|Gluten-Free">Gluten-free</button><button class="fl" data-cat="d|Dairy-Free">Dairy-free</button><button class="fl" data-cat="d|Vegan">Vegan</button></div>
+    <div class="copy">&copy; 2026 FlavorBase. Recipes. Real Simple.</div>
+  </div>
+</footer>
+<div class="scrim" id="scrim"></div>
+<div id="toast" class="toast" hidden></div>
+
+<script>
+(function(){
+"use strict";
+/* ---------- data ---------- */
+var R=[
+{s:"chicken-tikka-masala",t:"Chicken Tikka Masala",c:"Indian",m:"Dinner",p:"Chicken",d:["Gluten-Free"],df:"Medium",pr:15,ck:30,sv:4,
+ desc:"Charred yogurt-marinated chicken in a creamy, gently spiced tomato sauce. Serve over basmati rice.",
+ ing:["700 g boneless chicken thighs, cut in chunks","1 cup plain yogurt","2 tbsp garam masala, divided","1 tbsp grated fresh ginger","4 garlic cloves, minced","1 large onion, finely diced","1 can (400 g) crushed tomatoes","3/4 cup heavy cream","2 tbsp butter","Salt and fresh cilantro"],
+ st:["Stir the yogurt, 1 tbsp garam masala, half the ginger and garlic, and 1 tsp salt together. Coat the chicken and marinate at least 30 minutes.","Sear or broil the chicken in a single layer for 8 minutes, turning once, until charred at the edges. It does not need to be cooked through.","Melt the butter in a wide pan. Cook the onion for 8 minutes until soft and golden. Add the remaining ginger, garlic and garam masala and stir for 1 minute.","Pour in the tomatoes and simmer for 12 minutes, stirring now and then, until thick.","Stir in the cream and the chicken. Simmer 8 minutes until the chicken is cooked through. Season with salt and finish with cilantro."],
+ tip:"Marinate overnight for deeper flavor. Thighs stay juicier than breast in the sauce."},
+{s:"margherita-pizza",t:"Margherita Pizza",c:"Italian",m:"Dinner",p:"Vegetarian",d:["Vegetarian"],df:"Medium",pr:20,ck:12,sv:4,
+ desc:"Blistered crust, bright tomato, fresh mozzarella and basil. Allow an hour for the dough to rise.",
+ ing:["3 cups bread flour","1 tsp instant yeast","2 tsp fine salt","1 1/4 cups warm water","1 can (400 g) whole tomatoes, crushed by hand","225 g fresh mozzarella, torn","Fresh basil leaves","2 tbsp olive oil"],
+ st:["Mix the flour, yeast, salt and water into a shaggy dough. Knead for 8 minutes, then cover and let rise for 1 hour.","Heat the oven to its highest setting with a baking sheet or stone inside for 30 minutes.","Divide the dough in two and stretch each piece into a 25 cm round on parchment. Spread with a thin layer of tomato and dot with mozzarella.","Slide onto the hot sheet and bake 8 to 12 minutes until the crust is blistered and the cheese is bubbling.","Top with basil and a drizzle of olive oil. Slice and serve right away."],
+ tip:"Drain the crushed tomatoes for a few minutes so the pizza does not turn soggy in the middle."},
+{s:"spaghetti-aglio-e-olio",t:"Spaghetti Aglio e Olio",c:"Italian",m:"Dinner",p:"Vegetarian",d:["Vegan","Dairy-Free"],df:"Easy",pr:5,ck:12,sv:4,
+ desc:"Garlic, olive oil, chili and parsley. The fastest great dinner you can make from the pantry.",
+ ing:["400 g spaghetti","1/3 cup olive oil","8 garlic cloves, thinly sliced","1 tsp red pepper flakes","1/2 cup chopped parsley","Zest of 1 lemon","Salt"],
+ st:["Boil the spaghetti in well-salted water until one minute short of done. Reserve 1 cup of the pasta water.","While it cooks, warm the oil and garlic in a large pan over low heat for 4 minutes until pale gold. Do not let it brown.","Add the pepper flakes, the drained pasta and 1/2 cup pasta water. Toss over medium heat for 2 minutes until glossy.","Off the heat, add the parsley and lemon zest. Loosen with more pasta water if needed."],
+ tip:"Slice the garlic instead of mincing it. It cooks evenly and is much less likely to turn bitter."},
+{s:"chicken-cacciatore",t:"Chicken Cacciatore",c:"Italian",m:"Dinner",p:"Chicken",d:["Gluten-Free","Dairy-Free"],df:"Medium",pr:15,ck:45,sv:4,
+ desc:"Braised bone-in chicken with peppers, mushrooms and tomato. Better the next day.",
+ ing:["1 kg bone-in chicken thighs","2 tbsp olive oil","1 onion, sliced","1 bell pepper, sliced","225 g mushrooms, quartered","4 garlic cloves, sliced","1/2 cup dry white wine","1 can (400 g) diced tomatoes","2 tsp dried oregano","Salt and pepper"],
+ st:["Season the chicken with salt and pepper. Brown it in the oil, skin side down, for 6 minutes. Turn, brown 3 minutes more, and set aside.","In the same pan, cook the onion, pepper and mushrooms for 8 minutes. Add the garlic for 1 minute.","Pour in the wine and scrape up the browned bits. Reduce by half.","Add the tomatoes and oregano and return the chicken to the pan. Cover and simmer gently for 30 minutes until the chicken is tender."],
+ tip:"Serve with polenta, crusty bread or rice to catch the sauce."},
+{s:"mushroom-risotto",t:"Mushroom Risotto",c:"Italian",m:"Dinner",p:"Vegetarian",d:["Gluten-Free","Vegetarian"],df:"Medium",pr:10,ck:35,sv:4,
+ desc:"Creamy arborio rice with browned mushrooms, thyme and parmesan.",
+ ing:["1 1/2 cups arborio rice","1 L warm vegetable stock","400 g mixed mushrooms, sliced","1 shallot, minced","1/2 cup dry white wine","3 tbsp butter","2 tbsp olive oil","1/2 cup grated parmesan","Fresh thyme"],
+ st:["Brown the mushrooms in the olive oil over high heat for 8 minutes. Season and set aside.","Melt 1 tbsp butter in the pot. Cook the shallot for 3 minutes, then add the rice and stir for 2 minutes until the edges look translucent.","Add the wine and stir until absorbed. Add the stock a ladle at a time, stirring often and waiting until each addition is mostly absorbed, for about 20 minutes.","Stir in the mushrooms, thyme, remaining butter and parmesan. Rest 2 minutes, then serve."],
+ tip:"Keep the stock warm in a second pot. Cold stock slows the rice and makes it gummy."},
+{s:"shakshuka",t:"Shakshuka",c:"Mediterranean",m:"Breakfast",p:"Vegetarian",d:["Gluten-Free","Dairy-Free","Vegetarian"],df:"Easy",pr:10,ck:20,sv:4,
+ desc:"Eggs poached in a spiced tomato and pepper sauce. One pan, good with bread.",
+ ing:["2 tbsp olive oil","1 onion, diced","1 red bell pepper, diced","3 garlic cloves, minced","2 tsp ground cumin","1 tsp smoked paprika","1 can (800 g) crushed tomatoes","6 eggs","Chopped parsley","Salt"],
+ st:["Heat the oil in a wide pan. Cook the onion and pepper for 8 minutes until soft.","Add the garlic, cumin and paprika and stir for 1 minute.","Pour in the tomatoes with 1 tsp salt. Simmer 10 minutes until thick.","Make six wells in the sauce and crack an egg into each. Cover and cook 5 to 7 minutes until the whites are set and the yolks are still soft.","Scatter with parsley and serve from the pan."],
+ tip:"Add crumbled feta at the end if you eat dairy. It makes the dish creamier and saltier."},
+{s:"black-bean-tacos",t:"Smoky Black Bean Tacos",c:"Mexican",m:"Dinner",p:"Vegetarian",d:["Vegan","Dairy-Free","Gluten-Free"],df:"Easy",pr:10,ck:15,sv:4,
+ desc:"Cumin and paprika beans, crunchy cabbage, avocado and lime on warm corn tortillas.",
+ ing:["2 cans (400 g each) black beans, drained","1 tsp ground cumin","1 tsp smoked paprika","1/2 tsp garlic powder","8 corn tortillas","1 avocado, sliced","1 cup shredded cabbage","1 lime","Fresh cilantro","1/2 cup salsa"],
+ st:["Warm the beans in a pan with the cumin, paprika, garlic powder, a splash of water and a pinch of salt. Mash about a third of them.","Cook 8 minutes until thick.","Warm the tortillas directly over a gas flame or in a dry pan for 30 seconds per side.","Fill with beans, cabbage and avocado. Finish with salsa, cilantro and a squeeze of lime."],
+ tip:"Leftover beans keep for four days and are good on rice bowls and in quesadillas."},
+{s:"chicken-tortilla-soup",t:"Chicken Tortilla Soup",c:"Mexican",m:"Lunch",p:"Chicken",d:["Gluten-Free","Dairy-Free"],df:"Easy",pr:15,ck:30,sv:6,
+ desc:"Smoky tomato broth, tender shredded chicken and crisp tortilla strips.",
+ ing:["500 g boneless chicken thighs","1 onion, diced","3 garlic cloves","1 can (400 g) fire-roasted tomatoes","1 L chicken stock","1 tsp ground cumin","1 chipotle in adobo, minced","1 cup corn kernels","6 corn tortillas, cut in strips","1 avocado, lime, cilantro to serve"],
+ st:["Bake the tortilla strips with a little oil at 200°C for 8 minutes until crisp.","Cook the onion in a pot for 5 minutes. Add the garlic, cumin and chipotle for 1 minute.","Add the tomatoes, stock and chicken. Simmer 20 minutes until the chicken shreds easily.","Shred the chicken with two forks, return it to the pot with the corn, and simmer 5 minutes.","Ladle into bowls and top with tortilla strips, avocado, cilantro and lime."],
+ tip:"One chipotle gives a gentle heat. Use two if you like it hot."},
+{s:"pad-thai",t:"Shrimp Pad Thai",c:"Thai",m:"Dinner",p:"Seafood",d:["Dairy-Free"],df:"Medium",pr:20,ck:10,sv:3,
+ desc:"Chewy rice noodles in a sweet, sour and salty tamarind sauce with shrimp, egg and peanuts.",
+ ing:["225 g flat rice noodles","300 g peeled shrimp","3 tbsp fish sauce","3 tbsp brown sugar","2 tbsp tamarind paste (or 2 tbsp lime juice)","3 eggs","3 garlic cloves, minced","1 cup bean sprouts","3 scallions, sliced","1/3 cup crushed roasted peanuts","2 tbsp neutral oil","Lime wedges"],
+ st:["Soak the noodles in hot tap water for 20 minutes until pliable but still firm. Drain.","Stir the fish sauce, sugar and tamarind together for the sauce.","Heat the oil in a wok over high heat. Cook the shrimp 2 minutes per side and set aside.","Add the garlic, then the eggs. Scramble 30 seconds. Add the noodles and sauce and toss for 2 minutes.","Return the shrimp, add the sprouts and scallions, and toss 1 minute. Serve with peanuts and lime."],
+ tip:"Cook in two batches if your pan is small. Crowded noodles steam instead of fry."},
+{s:"thai-green-curry",t:"Thai Green Chicken Curry",c:"Thai",m:"Dinner",p:"Chicken",d:["Gluten-Free","Dairy-Free"],df:"Medium",pr:15,ck:25,sv:4,
+ desc:"Fragrant coconut curry with tender chicken, vegetables and Thai basil.",
+ ing:["1 can (400 ml) coconut milk","3 tbsp green curry paste","500 g chicken thighs, sliced","1 cup sliced zucchini or Thai eggplant","1 red bell pepper, sliced","2 tbsp fish sauce","1 tbsp brown sugar","1 handful Thai basil","1 tbsp neutral oil"],
+ st:["Heat the oil in a pot and fry the curry paste for 1 minute until fragrant.","Add half the coconut milk and cook 3 minutes until the oil separates.","Add the chicken and the rest of the coconut milk with 1/2 cup water. Simmer 10 minutes.","Add the vegetables, fish sauce and sugar. Simmer 5 minutes until just tender.","Stir through the basil and serve with jasmine rice."],
+ tip:"Brands of curry paste vary a lot in heat. Start with 2 tablespoons and add more to taste."},
+{s:"lemon-herb-salmon",t:"Lemon Herb Baked Salmon",c:"American",m:"Dinner",p:"Seafood",d:["Gluten-Free","Dairy-Free"],df:"Easy",pr:5,ck:15,sv:4,
+ desc:"Sheet-pan salmon with garlic, lemon and fresh herbs. Ready in 20 minutes.",
+ ing:["4 salmon fillets (170 g each)","2 tbsp olive oil","3 garlic cloves, minced","1 lemon, half sliced and half juiced","2 tbsp chopped fresh dill","2 tbsp chopped parsley","Salt and pepper"],
+ st:["Heat the oven to 200°C and line a baking sheet.","Place the fillets on the sheet. Rub with the oil, garlic, lemon juice, salt and pepper. Lay the lemon slices on top.","Bake 12 to 15 minutes until the salmon flakes easily.","Scatter with dill and parsley before serving."],
+ tip:"Pull the salmon out when the center is just barely translucent. It keeps cooking as it rests."},
+{s:"beef-bulgogi",t:"Beef Bulgogi",c:"Korean",m:"Dinner",p:"Beef",d:["Dairy-Free"],df:"Easy",pr:15,ck:10,sv:4,
+ desc:"Thin-sliced beef in a sweet soy and pear marinade, seared hot and fast.",
+ ing:["500 g thinly sliced ribeye","1/4 cup soy sauce","2 tbsp brown sugar","1 tbsp sesame oil","4 garlic cloves, minced","1 Asian pear, grated","2 scallions, sliced","1 tbsp sesame seeds","Cooked rice and lettuce leaves to serve"],
+ st:["Whisk the soy sauce, sugar, sesame oil, garlic and pear in a bowl.","Add the beef and marinate at least 30 minutes, or up to overnight.","Heat a heavy pan until very hot. Cook the beef in small batches, 2 to 3 minutes each, until browned.","Top with scallions and sesame seeds. Serve with rice and lettuce for wrapping."],
+ tip:"Partly freezing the beef for 30 minutes makes it much easier to slice thin."},
+{s:"garlic-chicken-stir-fry",t:"Garlic Chicken Stir-Fry",c:"Chinese",m:"Dinner",p:"Chicken",d:["Dairy-Free"],df:"Easy",pr:15,ck:10,sv:4,
+ desc:"Velvety chicken, crisp vegetables and a glossy ginger-garlic sauce.",
+ ing:["500 g chicken breast, sliced thin","3 tbsp soy sauce, divided","1 tbsp cornstarch","6 garlic cloves, sliced","1 tbsp grated ginger","2 bell peppers, sliced","2 cups broccoli florets","1 tbsp rice vinegar","2 tbsp neutral oil","1 tsp sesame oil"],
+ st:["Toss the chicken with 1 tbsp soy sauce and the cornstarch.","Heat 1 tbsp oil in a wok over high heat. Cook the chicken 3 minutes until golden. Remove.","Add the remaining oil, then the broccoli and peppers. Stir-fry 3 minutes.","Add the garlic and ginger for 30 seconds. Return the chicken with the remaining soy sauce, vinegar and 2 tbsp water. Toss 1 minute.","Finish with sesame oil and serve over rice."],
+ tip:"Have everything sliced and measured before you turn on the heat. The cooking goes fast."},
+{s:"buttermilk-pancakes",t:"Buttermilk Pancakes",c:"American",m:"Breakfast",p:"Vegetarian",d:["Vegetarian"],df:"Easy",pr:10,ck:15,sv:4,
+ desc:"Tall, tender pancakes with crisp edges. The batter should stay a little lumpy.",
+ ing:["2 cups all-purpose flour","2 tbsp sugar","2 tsp baking powder","1/2 tsp salt","1 3/4 cups buttermilk","2 eggs","4 tbsp melted butter","1 tsp vanilla extract"],
+ st:["Whisk the flour, sugar, baking powder and salt in a large bowl.","Whisk the buttermilk, eggs, butter and vanilla in another.","Pour the wet into the dry and fold until just combined. Rest 5 minutes.","Heat a lightly buttered griddle over medium heat. Pour 1/4 cup batter per pancake. Flip when bubbles form and the edges look set, about 2 minutes, then cook 2 minutes more."],
+ tip:"Overmixing makes tough pancakes. A few lumps are what you want."},
+{s:"greek-salad",t:"Greek Salad",c:"Mediterranean",m:"Lunch",p:"Vegetarian",d:["Gluten-Free","Vegetarian"],df:"Easy",pr:15,ck:0,sv:4,
+ desc:"Ripe tomatoes, cucumber, olives and a block of feta with oregano. No lettuce.",
+ ing:["4 ripe tomatoes, cut in wedges","1 cucumber, thickly sliced","1 small red onion, thinly sliced","1/2 cup Kalamata olives","200 g block of feta","3 tbsp olive oil","1 tbsp red wine vinegar","1 tsp dried oregano","Salt"],
+ st:["Salt the tomatoes lightly and let them sit 5 minutes.","Combine the tomatoes, cucumber, onion and olives in a wide bowl.","Whisk the oil and vinegar and pour over the vegetables. Toss gently.","Set the feta on top, sprinkle with oregano and add a drizzle of oil."],
+ tip:"This is only as good as the tomatoes. Make it in summer."},
+{s:"chocolate-chip-cookies",t:"Chocolate Chip Cookies",c:"American",m:"Dessert",p:"Vegetarian",d:["Vegetarian"],df:"Easy",pr:15,ck:12,sv:24,
+ desc:"Crisp edges, chewy centers and plenty of chocolate.",
+ ing:["2 1/4 cups all-purpose flour","1 tsp baking soda","1 tsp salt","1 cup butter, softened","3/4 cup granulated sugar","3/4 cup packed brown sugar","2 eggs","2 tsp vanilla extract","2 cups chocolate chips"],
+ st:["Heat the oven to 190°C and line two baking sheets.","Whisk the flour, baking soda and salt.","Beat the butter and both sugars for 3 minutes until fluffy. Beat in the eggs and vanilla.","Mix in the flour, then fold in the chocolate chips.","Scoop tablespoon-sized balls 5 cm apart. Bake 9 to 12 minutes until golden at the edges. Cool 5 minutes on the sheet."],
+ tip:"Chill the dough for an hour for thicker cookies with deeper flavor."},
+{s:"overnight-oats",t:"Berry Overnight Oats",c:"American",m:"Breakfast",p:"Vegetarian",d:["Vegetarian"],df:"Easy",pr:5,ck:0,sv:2,desc:"Creamy oats soaked in milk and yogurt, topped with berries. Make it tonight, eat it tomorrow.",
+ ing:["1 cup rolled oats","1 cup milk","1/2 cup plain yogurt","1 tbsp honey","1 tbsp chia seeds","1 cup mixed berries","Pinch of salt"],
+ st:["Stir the oats, milk, yogurt, honey, chia and salt together in a jar.","Cover and refrigerate at least 6 hours or overnight.","Stir, loosen with a splash of milk, and top with the berries."],tip:"Add a spoonful of nut butter in the morning for something more filling."},
+{s:"avocado-toast",t:"Chili Avocado Toast",c:"American",m:"Breakfast",p:"Vegetarian",d:["Vegan","Dairy-Free"],df:"Easy",pr:5,ck:5,sv:2,desc:"Thick toast, mashed avocado, lime and chili flakes. Five minutes, start to finish.",
+ ing:["2 thick slices sourdough","1 ripe avocado","1 tbsp lime juice","1/2 tsp chili flakes","1 small tomato, sliced","Flaky salt","1 tsp olive oil"],
+ st:["Toast the bread until deeply golden.","Mash the avocado with the lime juice, olive oil and a pinch of salt.","Spread thickly on the toast. Top with tomato, chili flakes and more salt."],tip:"Rub the hot toast with a cut garlic clove before spreading for extra flavor."},
+{s:"french-toast",t:"Classic French Toast",c:"American",m:"Breakfast",p:"Vegetarian",d:["Vegetarian"],df:"Easy",pr:10,ck:10,sv:4,desc:"Custardy in the middle, crisp at the edges. Best with day-old bread.",
+ ing:["8 slices thick bread, a day old","4 eggs","1 cup milk","1 tsp vanilla extract","1 tsp cinnamon","2 tbsp butter","Maple syrup and berries to serve"],
+ st:["Whisk the eggs, milk, vanilla and cinnamon in a shallow dish.","Soak each bread slice for 20 seconds per side.","Melt the butter in a skillet over medium heat. Cook the bread 3 minutes per side until golden.","Serve with syrup and berries."],tip:"Stale bread soaks up custard without falling apart. Fresh bread works if you dry it in a low oven first."},
+{s:"veggie-omelet",t:"Garden Veggie Omelet",c:"American",m:"Breakfast",p:"Vegetarian",d:["Gluten-Free","Vegetarian"],df:"Easy",pr:5,ck:8,sv:1,desc:"A soft folded omelet with peppers, spinach and tomato.",
+ ing:["3 eggs","1 tbsp butter","1/4 cup diced bell pepper","1 handful baby spinach","2 tbsp diced tomato","2 tbsp grated cheddar","Salt and pepper"],
+ st:["Saute the pepper in half the butter for 2 minutes. Add the spinach until wilted. Set aside.","Beat the eggs with salt and pepper. Melt the remaining butter in a nonstick pan over medium-low heat.","Pour in the eggs and stir gently until the edges set. Scatter the vegetables, tomato and cheese on one half.","Fold the omelet over and slide onto a plate."],tip:"Low heat is the secret. High heat makes the eggs rubbery."},
+{s:"caprese-sandwich",t:"Caprese Sandwich",c:"Italian",m:"Lunch",p:"Vegetarian",d:["Vegetarian"],df:"Easy",pr:10,ck:0,sv:2,desc:"Mozzarella, ripe tomato and basil on crusty bread with a drizzle of balsamic.",
+ ing:["1 ciabatta loaf, split","225 g fresh mozzarella, sliced","2 ripe tomatoes, sliced","Fresh basil leaves","2 tbsp olive oil","1 tbsp balsamic glaze","Salt and pepper"],
+ st:["Drizzle the cut sides of the bread with olive oil.","Layer the mozzarella, tomato and basil. Season with salt and pepper.","Add the balsamic glaze, close the sandwich, and press gently. Cut in half."],tip:"Pat the tomato slices dry so the bread stays crisp."},
+{s:"chicken-caesar-salad",t:"Chicken Caesar Salad",c:"American",m:"Lunch",p:"Chicken",d:[],df:"Easy",pr:15,ck:12,sv:4,desc:"Grilled chicken, crisp romaine, garlic croutons and a lemony Caesar dressing.",
+ ing:["2 chicken breasts","2 romaine hearts, chopped","2 cups bread cubes","1/2 cup grated parmesan","1/3 cup mayonnaise","2 tbsp lemon juice","1 tsp Dijon mustard","1 garlic clove, grated","3 tbsp olive oil"],
+ st:["Toss the bread with 2 tbsp olive oil and bake at 190°C for 10 minutes until crisp.","Season the chicken and cook in the remaining oil for 5 to 6 minutes per side until cooked through. Rest 5 minutes and slice.","Whisk the mayonnaise, lemon juice, mustard, garlic and half the parmesan with a splash of water.","Toss the romaine with the dressing, top with chicken, croutons and the rest of the parmesan."],tip:"Pound the chicken to an even thickness so it cooks at the same rate throughout."},
+{s:"tomato-basil-soup",t:"Tomato Basil Soup",c:"Italian",m:"Lunch",p:"Vegetarian",d:["Vegan","Gluten-Free","Dairy-Free"],df:"Easy",pr:10,ck:30,sv:4,desc:"Silky roasted-flavor tomato soup with fresh basil. Nothing creamy needed.",
+ ing:["2 tbsp olive oil","1 onion, chopped","3 garlic cloves","2 cans (400 g each) whole tomatoes","2 cups vegetable stock","1 tsp sugar","1 handful fresh basil","Salt and pepper"],
+ st:["Cook the onion in the oil for 8 minutes until soft. Add the garlic for 1 minute.","Add the tomatoes, stock and sugar. Simmer 20 minutes.","Add the basil and blend until smooth. Season to taste."],tip:"A drizzle of good olive oil on top makes it taste richer."},
+{s:"lentil-soup",t:"Lemony Lentil Soup",c:"Mediterranean",m:"Lunch",p:"Vegetarian",d:["Vegan","Gluten-Free","Dairy-Free"],df:"Easy",pr:10,ck:35,sv:6,desc:"Earthy red lentils, cumin and a bright finish of lemon.",
+ ing:["1 1/2 cups red lentils, rinsed","1 onion, diced","2 carrots, diced","3 garlic cloves","2 tsp ground cumin","6 cups vegetable stock","2 tbsp olive oil","Juice of 1 lemon","Salt"],
+ st:["Soften the onion and carrots in the oil for 8 minutes. Add the garlic and cumin for 1 minute.","Add the lentils and stock. Simmer 25 minutes until the lentils collapse.","Blend half the soup for a creamy texture. Stir in the lemon juice and salt."],tip:"Red lentils need no soaking and cook quickly, so check them at 20 minutes."},
+{s:"falafel-bowl",t:"Falafel Grain Bowl",c:"Mediterranean",m:"Lunch",p:"Vegetarian",d:["Vegan","Dairy-Free"],df:"Medium",pr:25,ck:20,sv:4,desc:"Crisp baked falafel over rice with cucumber, tomato and tahini sauce.",
+ ing:["2 cans (400 g each) chickpeas, drained","1/2 onion, grated","3 garlic cloves","1/2 cup parsley","2 tsp ground cumin","3 tbsp flour","2 cups cooked rice","1 cucumber and 2 tomatoes, chopped","3 tbsp tahini","Lemon juice"],
+ st:["Pulse the chickpeas, onion, garlic, parsley, cumin, flour and 1 tsp salt until coarse but holding together.","Shape into 16 balls and bake at 220°C for 20 minutes, turning once.","Whisk the tahini with lemon juice, salt and water until pourable.","Fill bowls with rice, vegetables and falafel. Drizzle with the sauce."],tip:"Do not puree the mixture. A coarse texture makes crisper falafel."},
+{s:"chicken-burrito-bowl",t:"Chicken Burrito Bowl",c:"Mexican",m:"Lunch",p:"Chicken",d:["Gluten-Free","Dairy-Free"],df:"Easy",pr:15,ck:15,sv:4,desc:"Spiced chicken with rice, beans, corn and salsa.",
+ ing:["500 g chicken thighs","2 tsp chili powder","1 tsp cumin","2 cups cooked rice","1 can black beans, drained","1 cup corn","1 avocado","1/2 cup salsa","1 lime","1 tbsp oil"],
+ st:["Toss the chicken with the chili powder, cumin and salt.","Cook in the oil over medium-high heat for 6 minutes per side. Rest and slice.","Warm the beans and corn together.","Build bowls with rice, chicken, beans, corn, avocado and salsa. Finish with lime."],tip:"Cook extra chicken. It makes great lunches for the next two days."},
+{s:"spaghetti-bolognese",t:"Spaghetti Bolognese",c:"Italian",m:"Dinner",p:"Beef",d:["Dairy-Free"],df:"Medium",pr:15,ck:60,sv:6,desc:"A slow-simmered beef and tomato ragu over spaghetti.",
+ ing:["500 g ground beef","1 onion, 1 carrot and 1 celery stalk, finely diced","3 garlic cloves","2 tbsp tomato paste","1/2 cup red wine","1 can (800 g) crushed tomatoes","2 tbsp olive oil","400 g spaghetti","Salt, pepper and basil"],
+ st:["Cook the diced vegetables in the oil for 10 minutes. Add the garlic.","Brown the beef in a separate pan for 8 minutes, then add to the vegetables with the tomato paste.","Add the wine and reduce. Add the tomatoes and simmer, partly covered, for 45 minutes.","Cook the spaghetti, toss with the sauce and serve with basil."],tip:"The longer it simmers, the better it tastes. Make a double batch and freeze half."},
+{s:"lasagna",t:"Classic Beef Lasagna",c:"Italian",m:"Dinner",p:"Beef",d:[],df:"Hard",pr:40,ck:60,sv:8,desc:"Layers of pasta, meat sauce, creamy ricotta and melted mozzarella.",
+ ing:["12 lasagna noodles","1 batch bolognese sauce (see Spaghetti Bolognese)","500 g ricotta","1 egg","2 cups shredded mozzarella","1/2 cup grated parmesan","Fresh basil"],
+ st:["Boil the noodles for 2 minutes less than the package says. Drain.","Mix the ricotta with the egg, half the parmesan and a pinch of salt.","In a baking dish, layer sauce, noodles, ricotta and mozzarella, repeating three times and finishing with sauce and mozzarella.","Cover with foil and bake at 190°C for 40 minutes. Uncover and bake 20 minutes more until bubbling and golden. Rest 15 minutes before cutting."],tip:"The 15 minute rest is what lets the layers hold together when sliced."},
+{s:"beef-stew",t:"Hearty Beef Stew",c:"American",m:"Dinner",p:"Beef",d:["Dairy-Free"],df:"Medium",pr:20,ck:120,sv:6,desc:"Fall-apart beef with carrots, potatoes and a rich gravy.",
+ ing:["1 kg beef chuck, cubed","3 tbsp flour","3 tbsp oil","1 onion, chopped","3 carrots, chunked","500 g potatoes, chunked","2 tbsp tomato paste","3 cups beef stock","2 sprigs thyme"],
+ st:["Toss the beef with the flour and salt. Brown it in batches in the oil.","Cook the onion with the tomato paste for 3 minutes. Add the stock and thyme and scrape up the bottom of the pot.","Return the beef, cover, and simmer on low for 1 hour 15 minutes.","Add the carrots and potatoes and cook 30 minutes more until everything is tender."],tip:"Chuck has the connective tissue that melts into gravy. Do not substitute lean cuts."},
+{s:"chana-masala",t:"Chana Masala",c:"Indian",m:"Dinner",p:"Vegetarian",d:["Vegan","Gluten-Free","Dairy-Free"],df:"Easy",pr:10,ck:25,sv:4,desc:"Chickpeas simmered in a tangy, spiced tomato sauce.",
+ ing:["2 cans (400 g each) chickpeas","2 tbsp oil","1 onion, chopped","3 garlic cloves","1 tbsp grated ginger","2 tsp garam masala","1 tsp turmeric","1 can (400 g) tomatoes","Lemon juice and cilantro"],
+ st:["Cook the onion in the oil for 8 minutes. Add the garlic, ginger and spices for 1 minute.","Add the tomatoes and cook 8 minutes until thickened.","Add the chickpeas and 1/2 cup water. Simmer 10 minutes.","Finish with lemon juice and cilantro. Serve with rice."],tip:"Mash a few chickpeas against the pan to thicken the sauce."},
+{s:"beef-and-broccoli",t:"Beef and Broccoli",c:"Chinese",m:"Dinner",p:"Beef",d:["Dairy-Free"],df:"Easy",pr:15,ck:10,sv:4,desc:"Tender beef and bright broccoli in a glossy garlic-soy sauce.",
+ ing:["400 g flank steak, sliced thin","1 tbsp cornstarch","1/3 cup soy sauce","2 tbsp brown sugar","3 garlic cloves","1 tbsp grated ginger","4 cups broccoli florets","2 tbsp oil"],
+ st:["Toss the beef with the cornstarch. Stir the soy sauce, sugar, garlic, ginger and 1/4 cup water for the sauce.","Sear the beef in 1 tbsp oil for 2 minutes. Remove.","Stir-fry the broccoli in the remaining oil with a splash of water for 3 minutes.","Return the beef, add the sauce and cook 1 minute until glossy."],tip:"Slice the beef against the grain so it stays tender."},
+{s:"shrimp-scampi",t:"Shrimp Scampi",c:"Italian",m:"Dinner",p:"Seafood",d:[],df:"Easy",pr:10,ck:12,sv:4,desc:"Garlicky shrimp in a buttery lemon and white wine sauce over linguine.",
+ ing:["400 g linguine","500 g large shrimp, peeled","4 tbsp butter","5 garlic cloves, sliced","1/2 cup dry white wine","Juice and zest of 1 lemon","1/4 cup parsley","Red pepper flakes"],
+ st:["Boil the linguine until al dente. Reserve 1/2 cup of the water.","Melt half the butter in a large pan. Cook the shrimp 1 to 2 minutes per side. Remove.","Cook the garlic and pepper flakes for 1 minute. Add the wine and lemon juice and reduce by half.","Add the remaining butter, pasta, shrimp and parsley. Toss with pasta water until glossy."],tip:"Do not overcook the shrimp. They are done as soon as they curl and turn pink."},
+{s:"fish-tacos",t:"Crispy Fish Tacos",c:"Mexican",m:"Dinner",p:"Seafood",d:["Dairy-Free"],df:"Medium",pr:20,ck:10,sv:4,desc:"Crisp cod with tangy slaw and lime crema on warm tortillas.",
+ ing:["500 g cod, cut in strips","1/2 cup flour","1 tsp chili powder","1/2 cup beer or sparkling water","Oil for frying","8 small tortillas","2 cups shredded cabbage","2 limes","1/2 cup cilantro"],
+ st:["Whisk the flour, chili powder and a pinch of salt with the beer to a loose batter.","Heat 2 cm of oil to 180°C. Dip the fish in the batter and fry 3 minutes until golden. Drain on paper towels.","Toss the cabbage with lime juice, cilantro and salt.","Warm the tortillas and fill with fish and slaw."],tip:"Keep the batter cold and mix it right before frying for the crispiest coating."},
+{s:"chicken-fajitas",t:"Sheet-Pan Chicken Fajitas",c:"Mexican",m:"Dinner",p:"Chicken",d:["Gluten-Free","Dairy-Free"],df:"Easy",pr:15,ck:20,sv:4,desc:"Spiced chicken, peppers and onions roasted together on one pan.",
+ ing:["600 g chicken breast, sliced","3 bell peppers, sliced","1 red onion, sliced","2 tbsp oil","2 tsp chili powder","1 tsp cumin","1 tsp smoked paprika","8 corn tortillas","Lime and cilantro"],
+ st:["Heat the oven to 220°C.","Toss the chicken, peppers and onion with the oil and spices on a large sheet pan.","Roast 18 to 20 minutes, stirring once, until the chicken is cooked and the edges are charred.","Serve in warm tortillas with lime and cilantro."],tip:"Use two pans if needed. Crowded vegetables steam instead of char."},
+{s:"teriyaki-salmon",t:"Teriyaki Salmon",c:"Japanese",m:"Dinner",p:"Seafood",d:["Dairy-Free"],df:"Easy",pr:10,ck:12,sv:4,desc:"Pan-seared salmon glazed in a sweet and savory teriyaki sauce.",
+ ing:["4 salmon fillets","1/4 cup soy sauce","3 tbsp mirin","2 tbsp brown sugar","1 tbsp grated ginger","1 garlic clove, minced","1 tbsp oil","Sesame seeds and scallions"],
+ st:["Stir the soy sauce, mirin, sugar, ginger and garlic together.","Sear the salmon in the oil, skin side up, for 4 minutes. Flip and cook 3 minutes.","Pour in the sauce and spoon it over the fish for 2 minutes until it thickens.","Top with sesame seeds and scallions. Serve with rice."],tip:"Pat the fillets very dry for a good sear."},
+{s:"classic-burger",t:"Classic Cheeseburger",c:"American",m:"Dinner",p:"Beef",d:[],df:"Easy",pr:15,ck:10,sv:4,desc:"Juicy smashed patties, melted cheddar and all the classic toppings.",
+ ing:["600 g ground beef (80/20)","4 slices cheddar","4 burger buns","Lettuce, tomato and pickles","Ketchup and mustard","1 tbsp butter","Salt and pepper"],
+ st:["Divide the beef into four balls without overworking it.","Heat a heavy skillet very hot. Smash each ball flat, season, and cook 2 minutes. Flip, add cheese and cook 1 minute.","Toast the buns in butter.","Assemble with lettuce, tomato, pickles and sauces."],tip:"Keep the beef cold until the moment it hits the pan for a better crust."},
+{s:"roast-chicken",t:"Simple Roast Chicken",c:"American",m:"Dinner",p:"Chicken",d:["Gluten-Free","Dairy-Free"],df:"Medium",pr:15,ck:75,sv:4,desc:"Crisp golden skin and juicy meat with roasted potatoes underneath.",
+ ing:["1 whole chicken (about 1.8 kg)","2 tbsp olive oil","1 lemon, halved","1 head garlic, halved","6 sprigs thyme","700 g small potatoes","Salt and pepper"],
+ st:["Dry the chicken well and season it generously inside and out. Stuff the cavity with the lemon, garlic and thyme.","Scatter the potatoes in a roasting pan, toss with oil, and set the chicken on top.","Roast at 220°C for 20 minutes, then reduce to 190°C for 50 minutes until the thigh reaches 74°C.","Rest 15 minutes before carving."],tip:"Salt the chicken a day ahead and leave it uncovered in the fridge for the crispiest skin."},
+{s:"bibimbap",t:"Beef Bibimbap",c:"Korean",m:"Dinner",p:"Beef",d:["Dairy-Free"],df:"Medium",pr:25,ck:20,sv:4,desc:"Rice bowls topped with seasoned beef, vegetables, a fried egg and gochujang.",
+ ing:["3 cups cooked rice","300 g ground beef","3 tbsp soy sauce, divided","2 carrots, julienned","200 g spinach","1 zucchini, sliced","4 eggs","2 tbsp gochujang","1 tbsp sesame oil"],
+ st:["Cook the beef with 2 tbsp soy sauce until browned.","Saute the carrot, zucchini and spinach separately in a little oil, seasoning each with sesame oil and salt.","Fry the eggs sunny side up.","Arrange everything over warm rice with a spoonful of gochujang. Mix well before eating."],tip:"Press the rice into a hot oiled pan first for a crisp bottom layer."},
+{s:"spicy-tofu-stir-fry",t:"Spicy Tofu Stir-Fry",c:"Chinese",m:"Dinner",p:"Vegetarian",d:["Vegan","Dairy-Free"],df:"Easy",pr:15,ck:12,sv:4,desc:"Crisp tofu and vegetables in a spicy chili-garlic sauce.",
+ ing:["400 g extra-firm tofu, pressed and cubed","2 tbsp cornstarch","2 tbsp oil","2 bell peppers, sliced","3 garlic cloves","2 tbsp chili garlic sauce","2 tbsp soy sauce","1 tsp sugar","Scallions to finish"],
+ st:["Toss the tofu with the cornstarch. Fry in the oil for 8 minutes until golden on all sides. Remove.","Stir-fry the peppers for 3 minutes. Add the garlic for 30 seconds.","Stir the chili sauce, soy sauce, sugar and 2 tbsp water together and add to the pan with the tofu. Toss 1 minute.","Finish with scallions."],tip:"Pressing the tofu for 20 minutes is what makes it crisp."},
+{s:"eggplant-parmesan",t:"Eggplant Parmesan",c:"Italian",m:"Dinner",p:"Vegetarian",d:["Vegetarian"],df:"Medium",pr:30,ck:45,sv:6,desc:"Golden baked eggplant layered with tomato sauce and melted mozzarella.",
+ ing:["2 large eggplants, sliced 1 cm","2 eggs, beaten","2 cups breadcrumbs","1/2 cup grated parmesan","3 cups marinara sauce","2 cups shredded mozzarella","Olive oil spray","Fresh basil"],
+ st:["Salt the eggplant slices and let them sit 20 minutes. Pat dry.","Dip in egg, then in breadcrumbs mixed with the parmesan. Arrange on oiled sheets, spray with oil, and bake at 220°C for 20 minutes, turning once.","Layer sauce, eggplant and mozzarella in a baking dish, ending with cheese.","Bake at 190°C for 25 minutes until bubbling. Top with basil."],tip:"Baking instead of frying keeps this much lighter without losing the crunch."},
+{s:"fudgy-brownies",t:"Fudgy Brownies",c:"American",m:"Dessert",p:"Vegetarian",d:["Vegetarian"],df:"Easy",pr:15,ck:30,sv:16,desc:"Dense, chewy and deeply chocolatey with a crackly top.",
+ ing:["170 g butter","200 g dark chocolate, chopped","1 cup sugar","3 eggs","1 tsp vanilla extract","3/4 cup flour","1/4 cup cocoa powder","1/2 tsp salt"],
+ st:["Heat the oven to 175°C and line a 20 cm pan.","Melt the butter and chocolate together. Cool 5 minutes.","Whisk in the sugar, eggs and vanilla until glossy.","Fold in the flour, cocoa and salt. Spread in the pan and bake 25 to 30 minutes until the center is just set."],tip:"A toothpick should come out with a few moist crumbs, not clean."},
+{s:"apple-crumble",t:"Apple Crumble",c:"American",m:"Dessert",p:"Vegetarian",d:["Vegetarian"],df:"Easy",pr:20,ck:40,sv:6,desc:"Soft cinnamon apples under a buttery oat topping.",
+ ing:["6 apples, peeled and sliced","2 tbsp sugar","1 tsp cinnamon","1 tbsp lemon juice","1 cup flour","3/4 cup rolled oats","1/2 cup brown sugar","115 g cold butter, cubed"],
+ st:["Heat the oven to 180°C.","Toss the apples with the sugar, cinnamon and lemon juice in a baking dish.","Rub the flour, oats, brown sugar and butter together until clumpy.","Scatter over the apples and bake 40 minutes until golden and bubbling."],tip:"Serve warm with vanilla ice cream or custard."},
+{s:"banana-bread",t:"Banana Bread",c:"American",m:"Dessert",p:"Vegetarian",d:["Vegetarian"],df:"Easy",pr:15,ck:55,sv:10,desc:"Moist, sweet and ready to use up your spotty bananas.",
+ ing:["3 very ripe bananas","1/3 cup melted butter","3/4 cup sugar","1 egg","1 tsp vanilla","1 tsp baking soda","1 1/2 cups flour","Pinch of salt"],
+ st:["Heat the oven to 175°C and grease a loaf pan.","Mash the bananas and stir in the butter, sugar, egg and vanilla.","Stir in the baking soda, salt and flour until just combined.","Pour into the pan and bake 55 minutes until a skewer comes out clean. Cool before slicing."],tip:"The darker and spottier the bananas, the sweeter the loaf."},
+{s:"tiramisu",t:"Tiramisu",c:"Italian",m:"Dessert",p:"Vegetarian",d:["Vegetarian"],df:"Medium",pr:30,ck:0,sv:8,desc:"Coffee-soaked ladyfingers layered with mascarpone cream. Chill overnight.",
+ ing:["500 g mascarpone","4 egg yolks","1/2 cup sugar","1 cup heavy cream","1 1/2 cups strong coffee, cooled","2 tbsp coffee liqueur (optional)","24 ladyfingers","Cocoa powder"],
+ st:["Whisk the yolks and sugar until pale. Fold in the mascarpone.","Whip the cream to stiff peaks and fold it in.","Dip the ladyfingers quickly in the coffee and liqueur and line a dish. Spread half the cream over them. Repeat.","Chill at least 6 hours. Dust with cocoa before serving."],tip:"Dip the ladyfingers for only a second or the dessert turns soggy."}
+];
+var IMG={"chicken-tikka-masala":"https://images.unsplash.com/photo-1565557623262-b51c2513a641?w=600&h=450&fit=crop","margherita-pizza":"https://images.unsplash.com/photo-1574071318508-1cdbab80d002?w=600&h=450&fit=crop","spaghetti-aglio-e-olio":"https://images.unsplash.com/photo-1473093295043-cdd812d0e601?w=600&h=450&fit=crop","chicken-cacciatore":"https://images.unsplash.com/photo-1598515214211-89d3c73ae83b?w=600&h=450&fit=crop","mushroom-risotto":"https://images.unsplash.com/photo-1476124369491-e7addf5db371?w=600&h=450&fit=crop","shakshuka":"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQ5wNfMqqPBzzWyKqlKtJEGntYeHNTjDNSJDlAhzkAeGjig-otNmjH6d1Xl&s=10","black-bean-tacos":"https://images.unsplash.com/photo-1551504734-5ee1c4a1479b?w=600&h=450&fit=crop","chicken-tortilla-soup":"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQicmFJGk5vfc0iB674tovmBzOpkKVYXGejUqvRoRfTTw&s=10","pad-thai":"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQrm0jmpsKpILw9wVrbgSaiyu3podfqyFNM1cI35KuZ3bmz-h54XEAltcn4&s=10","thai-green-curry":"https://munchingwithmariyah.com/wp-content/uploads/2025/03/IMG_4915.jpg","lemon-herb-salmon":"https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=600&h=450&fit=crop","beef-bulgogi":"https://damndelicious.net/wp-content/uploads/2019/04/240124_DD_korean-beef-bulgogi_274.jpg","garlic-chicken-stir-fry":"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRSrgF3srdjcHtUg_vMhEJLV3DvLnjg_m_1pjqzTvI0UTfUjVMy0Zr-N14&s=10","buttermilk-pancakes":"https://images.unsplash.com/photo-1506084868230-bb9d95c24759?w=600&h=450&fit=crop","greek-salad":"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRULGy_XatpF6VFNbmFd3tV1Wrf7iVtHj2jFgoW1KmVU8ylrB8_flQ9O3qD&s=10","chocolate-chip-cookies":"https://hikarimiso.com/wp-content/uploads/2024/10/miso-chocolate-chip-cookies.jpg",
+"overnight-oats":"https://www.usdairy.com/getmedia/677c3a51-54bc-449a-876a-72e65fc16889/berry_overnight_oats.jpg?width=1500&height=1419&ext=.jpg","avocado-toast":"https://gratefulgrazer.com/wp-content/uploads/2025/01/fried-egg-avocado-toast-with-chili-crunch.jpg","french-toast":"https://www.allrecipes.com/thmb/P-QjixEvXNd4Pwe5zG5NkA_34EY=/1500x0/filters:no_upscale():max_bytes(150000):strip_icc()/7016-french-toast-i-VAT-014-4x3-51a5ce8e29e846fcb7b00a419566ad8d.jpg","veggie-omelet":"https://www.sidechef.com/recipe/f1794102-2a0c-43f4-9c27-2c64755a2033.jpeg","caprese-sandwich":"https://ohsweetbasil.com/wp-content/uploads/balsamic-glaze-grilled-caprese-sandwich-recipe-6-scaled.jpg","chicken-caesar-salad":"https://images.unsplash.com/photo-1546793665-c74683f339c1?w=600&h=450&fit=crop","tomato-basil-soup":"https://images.unsplash.com/photo-1547592166-23ac45744acd?w=600&h=450&fit=crop","lentil-soup":"https://thebeanbites.com/wp-content/uploads/2020/04/Lebanese-Lemon-Lentil-Soup-20-720x540.jpg","falafel-bowl":"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQl8CDVh6lFM-AjZSTGzGA1sVvq3LanHwX9Vk1hSeRwBg&s=10","chicken-burrito-bowl":"https://healthyfitnessmeals.com/wp-content/uploads/2018/08/Grilled-chicken-burrito-bowls-10.jpg","spaghetti-bolognese":"https://images.unsplash.com/photo-1546549032-9571cd6b27df?w=600&h=450&fit=crop","lasagna":"https://images.unsplash.com/photo-1574894709920-11b28e7367e3?w=600&h=450&fit=crop","beef-stew":"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSmDqm4kHycLxuVkK5UgTUBeTm8JD2qHjHvhp6m-EfEyiQ4tE7JXLJMmI7d&s=10","chana-masala":"https://images.unsplash.com/photo-1603894584373-5ac82b2ae398?w=600&h=450&fit=crop","beef-and-broccoli":"https://www.browneyedbaker.com/wp-content/uploads/2025/01/Beef-and-broccoli-16-1200.jpg","shrimp-scampi":"https://images.unsplash.com/photo-1565680018434-b513d5e5fd47?w=600&h=450&fit=crop","fish-tacos":"https://images.unsplash.com/photo-1551504734-5ee1c4a1479b?w=600&h=450&fit=crop","chicken-fajitas":"https://thebakermama.com/wp-content/uploads/2022/06/IMG_0119.jpeg","teriyaki-salmon":"https://images.unsplash.com/photo-1467003909585-2f8a72700288?w=600&h=450&fit=crop","classic-burger":"https://images.unsplash.com/photo-1568901346375-23c9450c58cd?w=600&h=450&fit=crop","roast-chicken":"https://images.unsplash.com/photo-1598103442097-8b74394b95c6?w=600&h=450&fit=crop","bibimbap":"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSBhbNzT7flOC5LtvFdRz-FmTZLVkOn0Y17A8cACS2JMYgoDPwiRPhszSY&s=10","spicy-tofu-stir-fry":"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQTnE2rNryHSctyf_2VTBnTnIDD1HSa2ltApfntV01T6o8khKbldFIfXK86&s=10","eggplant-parmesan":"https://images.unsplash.com/photo-1608897013039-887f21d8c804?w=600&h=450&fit=crop","fudgy-brownies":"https://images.unsplash.com/photo-1606313564200-e75d5e30476c?w=600&h=450&fit=crop","apple-crumble":"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcSBmQO6SZlTPBItR8cmR7tE2-zM1UwF7l5eI_pTSziO9k2T7PKeereDrnWi&s=10","banana-bread":"https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcQQk7Awt93Fwk4Hp9mZtqGqpozMk_AvN0Bkzsbyw-X2w-MufDhW1hJXGd0&s=10","tiramisu":"https://images.unsplash.com/photo-1571877227200-a0d98ea607e9?w=600&h=450&fit=crop"};
+var FAC={c:["Italian","Indian","Mexican","Thai","American","Korean","Chinese","Japanese","Mediterranean"],m:["Breakfast","Lunch","Dinner","Dessert"],p:["Chicken","Beef","Seafood","Vegetarian"],d:["Gluten-Free","Dairy-Free","Vegan"]};
+var FL={c:"Cuisine",m:"Meal Type",p:"Protein",d:"Dietary"};
+var DT={"Gluten-Free":["GF","#4D7C0F"],"Dairy-Free":["DF","#0369A1"],"Vegan":["Vegan","#166534"],"Vegetarian":["Veg","#15803D"]};
+R.forEach(function(r,i){r.i=i;r.h=[r.t,r.desc,r.c,r.m,r.p,r.d.join(" "),r.ing.join(" ")].join(" ").toLowerCase()});
+
+/* ---------- state ---------- */
+var st={q:"",f:{c:new Set(),m:new Set(),p:new Set(),d:new Set()},prep:120,diff:"",sort:"rec",shown:9,saved:new Set(),savedOnly:false,closed:new Set(["m","p","d"])};
+try{var sv=JSON.parse(localStorage.getItem("fb-saved")||"[]");if(Array.isArray(sv))sv.forEach(function(x){st.saved.add(x)})}catch(e){}
+function persist(){try{localStorage.setItem("fb-saved",JSON.stringify(Array.from(st.saved)))}catch(e){}}
+
+/* ---------- helpers ---------- */
+var $=function(s,r){return(r||document).querySelector(s)};
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+var P={
+ search:'<circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/>',
+ clock:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+ flame:'<path d="M12 3c1 3.5 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"/>',
+ users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 3-6 6.5-6s6.5 2.5 6.5 6"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4M18 14.3c2.2.7 3.5 2.6 3.5 5.7"/>',
+ down:'<path d="M6 9l6 6 6-6"/>',
+ bm:'<path d="M6 4h12v17l-6-4-6 4z"/>',
+ share:'<circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/>',
+ x:'<path d="M6 6l12 12M18 6L6 18"/>',
+ sliders:'<path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/>',
+ bowl:'<path d="M3 11h18a9 9 0 0 1-18 0z"/><path d="M8 7c0-1.5 1-1.5 1-3M13 7c0-1.5 1-1.5 1-3"/>',
+ globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/>',
+ fish:'<path d="M5 12c3-5 9-6 14-3-1 5-6 9-11 8l-3 3 1-5z"/>',
+ leaf:'<path d="M5 19C5 10 10 5 20 4c0 10-5 15-14 15zM5 19l8-8"/>',
+ pan:'<path d="M4 10h12v6a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3z"/><path d="M16 12h5M8 6c0-1.5 1-1.5 1-3M12 6c0-1.5 1-1.5 1-3"/>',
+ check:'<path d="M5 12l5 5 9-10"/>'
+};
+function ic(n,z,sw){z=z||16;return'<svg class="i" width="'+z+'" height="'+z+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(sw||1.75)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+P[n]+'</svg>'}
+function hl(text){var t=esc(text);var terms=st.q.toLowerCase().split(/\s+/).filter(Boolean);if(!terms.length)return t;
+ var re=new RegExp("("+terms.map(function(x){return esc(x).replace(/[.*+?^${}()|[\]\\]/g,"\\$&")}).join("|")+")","gi");return t.replace(re,"<mark>$1</mark>")}
+function dtag(d){var x=DT[d];return x?'<span class="dtag" style="background:'+x[1]+'">'+x[0]+'</span>':""}
+function total(r){return r.pr+r.ck}
+function mins(n){return n===0?"None":n+" min"}
+function count(k,v){return R.filter(function(r){return k==="d"?r.d.indexOf(v)>-1:r[k]===v}).length}
+function toast(m){var t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(function(){t.hidden=true},2200)}
+function art(r){
+  var url=IMG[r.s]||"https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=600&h=450&fit=crop";
+  return'<img src="'+url+'" alt="'+esc(r.t)+'" loading="lazy" style="width:100%;height:100%;object-fit:cover;display:block">';
+}
+
+/* ---------- filtering ---------- */
+function filt(){
+ var terms=st.q.toLowerCase().split(/\s+/).filter(Boolean);
+ var a=R.filter(function(r){
+  if(st.savedOnly&&!st.saved.has(r.s))return false;
+  if(st.f.c.size&&!st.f.c.has(r.c))return false;
+  if(st.f.m.size&&!st.f.m.has(r.m))return false;
+  if(st.f.p.size&&!st.f.p.has(r.p))return false;
+  var ok=true;st.f.d.forEach(function(d){if(r.d.indexOf(d)<0)ok=false});if(!ok)return false;
+  if(r.pr>st.prep)return false;
+  if(st.diff&&r.df!==st.diff)return false;
+  for(var i=0;i<terms.length;i++)if(r.h.indexOf(terms[i])<0)return false;
+  return true});
+ if(st.sort==="quick")a.sort(function(x,y){return total(x)-total(y)});
+ else if(st.sort==="az")a.sort(function(x,y){return x.t.localeCompare(y.t)});
+ else if(terms.length)a.sort(function(x,y){return score(y,terms)-score(x,terms)});
+ return a}
+function score(r,terms){var s=0,t=r.t.toLowerCase();terms.forEach(function(x){if(t.indexOf(x)>-1)s+=3;if(r.c.toLowerCase()===x||r.p.toLowerCase()===x)s+=2});return s}
+function anyFilter(){return st.f.c.size||st.f.m.size||st.f.p.size||st.f.d.size||st.prep<120||st.diff}
+function resetFilters(){st.f.c.clear();st.f.m.clear();st.f.p.clear();st.f.d.clear();st.prep=120;st.diff="";st.shown=9}
+
+/* ---------- views ---------- */
+function card(r){
+ var tags=r.d.map(dtag).join("");
+ return'<article class="card"><div class="art t'+(r.i%3)+'">'+art(r)+'</div>'+
+ '<div class="cbody"><div class="crow"><span class="badge">'+esc(r.c)+'</span><span class="diff"><span class="dot '+r.df+'"></span>'+r.df+'</span></div>'+
+ '<h3><a href="#recipe-'+r.s+'">'+hl(r.t)+'</a></h3><p class="cdesc">'+hl(r.desc)+'</p>'+
+ '<div class="cmeta"><span>'+ic("clock",14)+r.pr+'m prep</span><span>'+ic("flame",14)+(r.ck?r.ck+'m cook':'no cook')+'</span><span>'+ic("users",14)+r.sv+' servings</span></div>'+
+ (tags?'<div class="tags">'+tags+'</div>':'')+'</div></article>'}
+
+function home(){
+ var cats=[["c","Cuisines","globe"],["m","Meal Types","bowl"],["p","Proteins","fish"],["d","Dietary","leaf"]].map(function(g){
+  return'<div class="cat"><h4><span class="ic">'+ic(g[2],18)+'</span>'+g[1]+'</h4>'+FAC[g[0]].slice(0,4).map(function(v){return'<button data-cat="'+g[0]+'|'+v+'">'+v+'<span>'+count(g[0],v)+'</span></button>'}).join("")+'</div>'}).join("");
+ return'<section class="hero"><div class="wrap"><span class="eyebrow">Recipes. Real Simple.</span><h1>Cook something good tonight.</h1>'+
+ '<p class="lead">Clear steps, honest ingredient lists and nothing you cannot find at a normal grocery store.</p>'+
+ '<form class="herosearch" id="hero-form" role="search"><div class="sfield">'+ic("search",20)+'<label class="sr" for="heroq">Search recipes</label><input class="field" id="heroq" type="search" placeholder="Try &ldquo;chicken&rdquo;, &ldquo;pasta&rdquo; or &ldquo;vegan&rdquo;" autocomplete="off"></div><button class="btn btn-p" type="submit">Search</button></form>'+
+ '<div class="chips" aria-label="Popular searches">'+["chicken","pasta","vegan","30 minutes"].map(function(c){return'<button class="chip" data-q="'+c+'">'+c+'</button>'}).join("")+'</div></div></section>'+
+ '<section class="blk"><div class="wrap"><div class="sechead"><div><h2>Featured recipes</h2><p>Weeknight favorites, tested and simple.</p></div><a class="btn btn-g" href="#recipes">View all recipes</a></div><div class="grid">'+
+ [R[0],R[6],R[10]].map(card).join("")+'</div></div></section>'+
+ '<section class="blk" style="padding-top:0"><div class="wrap"><div class="sechead"><div><h2>Browse by category</h2><p>'+R.length+' recipes and counting.</p></div></div><div class="cats">'+cats+'</div></div></section>'+
+ '<section class="news"><div class="wrap"><div><h3>One good recipe a week</h3><p style="margin-top:6px">Simple dinners in your inbox. No clutter.</p></div>'+
+ '<form id="news-form"><label class="sr" for="nemail">Email address</label><input class="field" id="nemail" type="email" required placeholder="you@example.com"><button class="btn btn-p" type="submit">Subscribe</button><p class="msg" id="nmsg" role="status"></p></form></div></section>'}
+
+function sideHTML(){
+ var out='<div class="sidehead"><h2>Filters</h2><span style="display:flex;gap:4px"><button class="btn btn-g" data-act="clear" style="padding:8px">Clear all</button><button class="btn btn-ico sheetclose" data-act="sheet" aria-label="Close filters">'+ic("x",18)+'</button></span></div>';
+ ["c","m","p","d"].forEach(function(k){
+  out+='<details class="fg" data-k="'+k+'"'+(st.closed.has(k)?"":" open")+'><summary>'+FL[k]+ic("down",16)+'</summary>'+
+  FAC[k].map(function(v,i){var id="f-"+k+i;return'<label class="opt" for="'+id+'"><input type="checkbox" id="'+id+'" data-f="'+k+'|'+v+'"'+(st.f[k].has(v)?" checked":"")+'>'+(k==="d"?dtag(v)+" ":"")+esc(v)+(k==="p"&&v==="Vegetarian"?" "+dtag("Vegetarian"):"")+'<span class="n">'+count(k,v)+'</span></label>'}).join("")+'</details>'});
+ out+='<details class="fg" data-k="t"'+(st.closed.has("t")?"":" open")+'><summary>Prep Time'+ic("down",16)+'</summary><div class="range"><label class="sr" for="prep">Maximum prep time in minutes</label><input type="range" id="prep" min="0" max="120" step="5" value="'+st.prep+'"><div class="rv"><span>0 min</span><b id="prepv">'+(st.prep>=120?"Any":"Up to "+st.prep+" min")+'</b><span>120</span></div></div></details>';
+ out+='<details class="fg" data-k="x"'+(st.closed.has("x")?"":" open")+'><summary>Difficulty'+ic("down",16)+'</summary>'+["","Easy","Medium","Hard"].map(function(v,i){return'<label class="opt" for="df'+i+'"><input type="radio" name="diff" id="df'+i+'" data-diff="'+v+'"'+(st.diff===v?" checked":"")+'>'+(v||"Any")+'</label>'}).join("")+'</details>';
+ return out}
+
+function listShell(){
+ return'<div class="wrap"><nav class="crumb" id="crumb" aria-label="Breadcrumb"></nav><div class="listhead"><div><h1 id="ltitle"></h1><p class="cnt" id="lcount" role="status"></p></div>'+
+ '<div class="tools"><button class="btn btn-s fbtn" data-act="sheet">'+ic("sliders",16)+'Filters</button><label class="sr" for="sort">Sort recipes</label><select class="field" id="sort"><option value="rec">Recommended</option><option value="quick">Quickest first</option><option value="az">Title A to Z</option></select></div></div>'+
+ '<div class="layout"><aside class="side" id="side" aria-label="Filters"></aside><div id="res"></div></div></div>'}
+
+function updateList(){
+ var a=filt(),cs=Array.from(st.f.c),single=cs.length===1&&!st.q&&!st.savedOnly;
+ var title=st.savedOnly?"Saved recipes":st.q?"Results for &ldquo;"+esc(st.q)+"&rdquo;":single?esc(cs[0])+" recipes":"All Recipes";
+ $("#ltitle").innerHTML=title;
+ $("#lcount").textContent=a.length+(a.length===1?" recipe":" recipes");
+ $("#crumb").innerHTML='<a href="#home">Home</a><span>&gt;</span>'+(single||st.q||st.savedOnly?'<a href="#recipes" data-act="reset">Recipes</a><span>&gt;</span><b>'+(st.savedOnly?"Saved":st.q?"Search":esc(cs[0]))+'</b>':'<b>Recipes</b>');
+ var chips=[];
+ if(st.q)chips.push(["q","Search: "+st.q]);
+ ["c","m","p","d"].forEach(function(k){st.f[k].forEach(function(v){chips.push([k+"|"+v,v])})});
+ if(st.prep<120)chips.push(["prep","Prep up to "+st.prep+" min"]);
+ if(st.diff)chips.push(["diff",st.diff]);
+ var h=chips.length?'<div class="active">'+chips.map(function(c){return'<button data-chip="'+esc(c[0])+'" aria-label="Remove filter '+esc(c[1])+'">'+esc(c[1])+ic("x",14)+'</button>'}).join("")+'</div>':"";
+ if(!a.length){
+  h+='<div class="empty"><h4>'+(st.savedOnly&&!st.saved.size?"No saved recipes yet":"No recipes match")+'</h4><p>'+(st.savedOnly&&!st.saved.size?"Open a recipe and choose Save to keep it here.":"Try a shorter search or remove a filter.")+'</p>'+(anyFilter()||st.q?'<button class="btn btn-s" data-act="clear-all">Clear search and filters</button>':'<a class="btn btn-p" href="#recipes">Browse all recipes</a>')+'</div>'}
+ else{
+  h+='<div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))">'+a.slice(0,st.shown).map(card).join("")+'</div>';
+  h+='<div class="more"><span>Showing '+Math.min(st.shown,a.length)+' of '+a.length+'</span>'+(a.length>st.shown?'<button class="btn btn-s" data-act="more">Load more</button>':"")+'</div>'}
+ $("#res").innerHTML=h;
+ var hq=$("#hq");if(hq&&document.activeElement!==hq)hq.value=st.q}
+
+function detail(slug){
+ var r=R.filter(function(x){return x.s===slug})[0];
+ if(!r)return'<div class="wrap" style="padding-block:80px"><div class="empty"><h2>Recipe not found</h2><a class="btn btn-p" href="#recipes">Browse recipes</a></div></div>';
+ var saved=st.saved.has(r.s);
+ var rel=R.filter(function(x){return x.c===r.c&&x!==r}).concat(R.filter(function(x){return x.c!==r.c&&x.p===r.p&&x!==r})).slice(0,3);
+ document.title=r.t+" | FlavorBase";
+ return'<div class="wrap"><nav class="crumb" aria-label="Breadcrumb"><a href="#home">Home</a><span>&gt;</span><a href="#recipes">Recipes</a><span>&gt;</span><a href="#" data-cat="c|'+r.c+'">'+r.c+'</a><span>&gt;</span><b>'+esc(r.t)+'</b></nav>'+
+ '<div class="dtop"><div class="dhead"><h1>'+esc(r.t)+'</h1><div class="metarow"><span>'+r.c+'</span><i>&bull;</i><span>'+r.m+'</span><i>&bull;</i><span>'+r.p+'</span><i>&bull;</i><span class="diff"><span class="dot '+r.df+'"></span>'+r.df+'</span></div>'+
+ '<div class="tags">'+r.d.map(dtag).join("")+'</div>'+
+ '<div class="dtools"><button class="btn btn-s" id="savebtn" aria-pressed="'+saved+'">'+ic("bm",16)+'<span>'+(saved?"Saved":"Save")+'</span></button><button class="btn btn-s" id="sharebtn">'+ic("share",16)+'Share</button></div></div>'+
+ '<div class="dhero art t'+(r.i%3)+'">'+art(r)+'</div></div>'+
+ '<div class="dgrid"><aside class="ingr" aria-labelledby="ingh"><h4 id="ingh">Ingredients</h4>'+r.ing.map(function(x,i){return'<label for="i'+i+'"><input type="checkbox" id="i'+i+'"><span>'+esc(x)+'</span></label>'}).join("")+'</aside>'+
+ '<div><p style="font-size:18px;line-height:1.6;color:var(--text)">'+esc(r.desc)+'</p>'+
+ '<div class="times"><div class="time">'+ic("clock",22)+'Prep<b>'+mins(r.pr)+'</b></div><div class="time">'+ic("flame",22)+'Cook<b>'+mins(r.ck)+'</b></div><div class="time">'+ic("users",22)+'Servings<b>'+r.sv+'</b></div></div>'+
+ '<h3 id="steps">Instructions</h3><ol class="steps">'+r.st.map(function(x){return'<li><span>'+esc(x)+'</span></li>'}).join("")+'</ol>'+
+ '<div class="tip"><h5>Tip</h5><p>'+esc(r.tip)+'</p></div></div></div>'+
+ '<div class="related"><div class="sechead"><h2 style="font-size:28px">More to cook</h2></div><div class="grid">'+rel.map(card).join("")+'</div></div></div>'+
+ '<button class="btn btn-p jump" id="jump">Jump to instructions</button>'}
+
+/* ---------- routing ---------- */
+function route(){
+ var h=(location.hash||"#home").slice(1),app=$("#app");
+ document.title="FlavorBase";
+ $("#nv-recipes").removeAttribute("aria-current");$("#nv-saved").removeAttribute("aria-current");
+ closeSheet();
+ if(h.indexOf("recipe-")===0){app.innerHTML=detail(h.slice(7))}
+ else if(h==="recipes"||h==="saved"){
+  st.savedOnly=h==="saved";(h==="saved"?$("#nv-saved"):$("#nv-recipes")).setAttribute("aria-current","page");
+  app.innerHTML=listShell();$("#side").innerHTML=sideHTML();$("#sort").value=st.sort;updateList()}
+ else{app.innerHTML=home();var hq=$("#hq");if(hq)hq.value=st.q}
+ window.scrollTo(0,0)}
+function go(h){if(location.hash==="#"+h)route();else location.hash=h}
+function openList(){if(location.hash==="#recipes"){route()}else location.hash="recipes"}
+function search(q){st.q=q.trim();st.shown=9;if(st.q&&location.hash!=="#recipes"){}openList();var hq=$("#hq");if(hq)hq.value=st.q}
+function openSheet(){$("#side").classList.add("open");$("#scrim").classList.add("open")}
+function closeSheet(){var s=$("#side");if(s)s.classList.remove("open");$("#scrim").classList.remove("open")}
+
+/* ---------- events ---------- */
+document.addEventListener("click",function(e){
+ var t=e.target.closest("[data-go],[data-cat],[data-q],[data-act],[data-chip],#savebtn,#sharebtn,#jump");if(!t)return;
+ if(t.dataset.go){go(t.dataset.go)}
+ else if(t.dataset.cat){e.preventDefault();var p=t.dataset.cat.split("|");resetFilters();st.q="";st.f[p[0]].add(p[1]);openList()}
+ else if(t.dataset.q){st.q=t.dataset.q==="30 minutes"?"":t.dataset.q;resetFilters();if(t.dataset.q==="30 minutes")st.prep=30;openList()}
+ else if(t.dataset.chip){var c=t.dataset.chip;if(c==="q")st.q="";else if(c==="prep")st.prep=120;else if(c==="diff")st.diff="";else{var p2=c.split("|");st.f[p2[0]].delete(p2[1])}st.shown=9;$("#side").innerHTML=sideHTML();updateList()}
+ else if(t.dataset.act==="more"){st.shown+=9;updateList()}
+ else if(t.dataset.act==="clear"){resetFilters();$("#side").innerHTML=sideHTML();updateList()}
+ else if(t.dataset.act==="clear-all"){resetFilters();st.q="";$("#side").innerHTML=sideHTML();updateList()}
+ else if(t.dataset.act==="reset"){e.preventDefault();resetFilters();st.q="";openList()}
+ else if(t.dataset.act==="sheet"){$("#side").classList.contains("open")?closeSheet():openSheet()}
+ else if(t.id==="savebtn"){var slug=(location.hash||"").slice(8);if(st.saved.has(slug)){st.saved.delete(slug);toast("Removed from saved")}else{st.saved.add(slug);toast("Saved")}persist();t.setAttribute("aria-pressed",st.saved.has(slug));t.querySelector("span").textContent=st.saved.has(slug)?"Saved":"Save";updSaved()}
+ else if(t.id==="sharebtn"){var u=location.href;try{navigator.clipboard.writeText(u).then(function(){toast("Link copied")},function(){toast("Copy the address from your browser bar")})}catch(x){toast("Copy the address from your browser bar")}}
+ else if(t.id==="jump"){var s=$("#steps");if(s)s.scrollIntoView({behavior:"smooth",block:"start"})}
+});
+$("#scrim").addEventListener("click",closeSheet);
+document.addEventListener("keydown",function(e){if(e.key==="Escape")closeSheet()});
+document.addEventListener("change",function(e){
+ var t=e.target;
+ if(t.dataset.f){var p=t.dataset.f.split("|");t.checked?st.f[p[0]].add(p[1]):st.f[p[0]].delete(p[1]);st.shown=9;updateList()}
+ else if(t.dataset.diff!==undefined&&t.name==="diff"){st.diff=t.dataset.diff;st.shown=9;updateList()}
+ else if(t.id==="sort"){st.sort=t.value;updateList()}
+});
+document.addEventListener("input",function(e){if(e.target.id==="prep"){st.prep=+e.target.value;$("#prepv").textContent=st.prep>=120?"Any":"Up to "+st.prep+" min";st.shown=9;updateList()}});
+document.addEventListener("toggle",function(e){var d=e.target;if(d.classList&&d.classList.contains("fg")){d.open?st.closed.delete(d.dataset.k):st.closed.add(d.dataset.k)}},true);
+document.addEventListener("submit",function(e){
+ e.preventDefault();var f=e.target;
+ if(f.id==="hform"){search($("#hq").value)}
+ else if(f.id==="hero-form"){resetFilters();search($("#heroq").value)}
+ else if(f.id==="news-form"){$("#nmsg").textContent="Thanks. Newsletter signup is not connected in this preview, so nothing was sent.";f.querySelector("input").value=""}
+});
+function updSaved(){$("#savedn").textContent=st.saved.size?"("+st.saved.size+")":""}
+$("#lm").innerHTML=ic("pan",18,2);$("#lm2").innerHTML=ic("pan",18,2);$("#hs-ic").innerHTML=ic("search",18);
+updSaved();
+window.addEventListener("hashchange",route);
+route();
+})();
+</script>
+
+</body></html>
